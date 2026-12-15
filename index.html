@@ -726,6 +726,10 @@
 
         <div id="ctrl-status-msg" style="color: #39ff14; font-family: monospace; margin-bottom: 6px;">Ready for studio linkage...</div>
 
+        <button class="ctrl-btn" id="btn-ctrl-roll" disabled>🎲 ROLL DICE (LOCKED)</button>
+
+        <button class="ctrl-btn" id="btn-ctrl-continue" style="display:none; background: linear-gradient(180deg, #00b894, #00cec9); color: #05030a;" onclick="forceContinueGameShow()">▶ FORCE CONTINUE (RESUME SHOW)</button>
+
         <div id="ctrl-chat-box">
 
             <div style="color: #888; font-style: italic;">Studio broadcast connection active...</div>
@@ -2850,7 +2854,7 @@
 
                 qBoardCtx.font = 'bold 16px monospace';
 
-                qBoardCtx.fillText(">>> RETURN TO PODIUM TO RESUME <<<", 256, 220);
+                qBoardCtx.fillText(">>> CLICK FORCE CONTINUE TO RESUME <<<", 256, 220);
 
 
 
@@ -2945,30 +2949,22 @@
 
 
             } else if (showHostState === 'VISITING_COUNTRY') {
+
                 qBoardCtx.fillStyle = '#ffda66';
+
                 qBoardCtx.font = 'bold 22px monospace';
+
                 qBoardCtx.textAlign = 'center';
-                qBoardCtx.fillText("TRAVELING TO JURISDICTION:", 256, 130);
+
+                qBoardCtx.fillText("TRAVELING TO JURISDICTION:", 256, 140);
 
                 qBoardCtx.fillStyle = '#00ff66';
-                qBoardCtx.font = 'bold 24px monospace';
-                const label = `🌍 ${visitedCountryName.toUpperCase()} 🌍`;
-                const maxWidth = 468;
-                const words = label.split(' ');
-                let line = '';
-                let y = 200;
 
-                for (let n = 0; n < words.length; n++) {
-                    const testLine = line + words[n] + ' ';
-                    if (qBoardCtx.measureText(testLine).width > maxWidth && n > 0) {
-                        qBoardCtx.fillText(line.trim(), 256, y);
-                        line = words[n] + ' ';
-                        y += 34;
-                    } else {
-                        line = testLine;
-                    }
-                }
-                qBoardCtx.fillText(line.trim(), 256, y);
+                qBoardCtx.font = 'bold 26px monospace';
+
+                qBoardCtx.fillText(`🌍 ${visitedCountryName.toUpperCase()} 🌍`, 256, 220);
+
+
 
             } else if (showHostState === 'TRIVIA') {
 
@@ -5519,47 +5515,62 @@
 
 
         function forceContinueGameShow() {
+
             playerAwayFromPodium = false;
+
             studioPoweredDown = false;
+
             powerOffCountdown = 10.0;
 
+            document.getElementById('btn-ctrl-continue').style.display = 'none';
+
+
+
             let jokeText = RETURN_JOKES[returnJokeIndex];
+
             returnJokeIndex = (returnJokeIndex + 1) % RETURN_JOKES.length;
 
+
+
             let resumeSpeech = `Show resumed! ${jokeText}`;
+
             if ('speechSynthesis' in window) {
+
                 window.speechSynthesis.cancel();
+
                 window.speechSynthesis.speak(new SpeechSynthesisUtterance(resumeSpeech));
+
             }
 
-            if (showHostState === 'INTRO') {
-                showHostState = 'DICE_ROLL';
-                diceFlickering = true;
-                rollCountdownSeconds = 10.0;
-                const rollBtn = document.getElementById('btn-ctrl-roll');
-                rollBtn.disabled = false;
-                rollBtn.classList.add('active-roll');
-                rollBtn.textContent = "🎲 ROLL DICE NOW!";
-                document.getElementById('ctrl-status-msg').textContent = "Your turn to roll!";
-            } else if (showHostState === 'VISITING_COUNTRY' || pendingQuestionTrigger) {
+
+
+            if (pendingQuestionTrigger) {
+
                 startTriviaQuestionSequence();
-            } else if (showHostState === 'TRIVIA' && answerLockedIn && showCorrectAnswerReveal && !gameWon) {
-                nextTriviaQuestion();
+
             }
+
+
 
             playElevatorPing();
+
             renderStageQuestionBoard();
+
             renderPodium1Screen();
+
         }
+
+
 
         function handlePodiumScreenClick(podiumId, uv) {
             if (studioPoweredDown) return;
-
+            
+            // Only trigger force continue if we are actually away from the podium
             if (playerAwayFromPodium) {
                 forceContinueGameShow();
                 return;
             }
-
+            
             if (lockedOutTimer > 0) return;
 
             let screenX = uv.x * 256;
@@ -5590,6 +5601,7 @@
             }
         }
 
+
         function handleMainStudioScreenClick(uv) {
             if (studioPoweredDown) {
                 studioPoweredDown = false;
@@ -5606,6 +5618,7 @@
                 return;
             }
 
+            // Only trigger if player was actually away
             if (playerAwayFromPodium) {
                 forceContinueGameShow();
                 return;
@@ -5640,1230 +5653,2466 @@
             }
         }
 
+
         function startShowInteractiveFlow() {
+
             showHostState = 'INTRO';
+
             soloGameLockedIn = true;
+
             rollCountdownSeconds = 10.0;
+
             playElevatorPing();
+
+
 
             let speechText = "Welcome to the Goody Tonight Show! Now, let's meet tonight's contestant.";
+
             if ('speechSynthesis' in window) {
+
                 window.speechSynthesis.cancel();
+
                 window.speechSynthesis.speak(new SpeechSynthesisUtterance(speechText));
+
             }
 
+
+
             renderStageQuestionBoard();
+
             renderPodium1Screen();
 
+
+
             setTimeout(() => {
+
                 if (playerAwayFromPodium || studioPoweredDown) return;
+
                 showHostState = 'DICE_ROLL';
+
                 diceFlickering = true;
+
                 rollCountdownSeconds = 10.0;
 
+
+
                 const rollBtn = document.getElementById('btn-ctrl-roll');
+
                 rollBtn.disabled = false;
+
                 rollBtn.classList.add('active-roll');
+
                 rollBtn.textContent = "🎲 ROLL DICE NOW!";
+
                 document.getElementById('ctrl-status-msg').textContent = "Your turn to roll!";
 
+
+
                 let speechDice = "Contestant number 1 you are locked in. You have 10 seconds to roll your dice!";
+
                 if ('speechSynthesis' in window) {
+
                     window.speechSynthesis.cancel();
+
                     window.speechSynthesis.speak(new SpeechSynthesisUtterance(speechDice));
+
                 }
+
                 renderStageQuestionBoard();
+
                 renderPodium1Screen();
+
             }, 5000);
+
         }
 
+
+
         function triggerDiceRollAction() {
+
             if (!diceFlickering || gameWon || playerAwayFromPodium || studioPoweredDown) return;
+
             diceFlickering = false;
+
             diceVal1 = Math.floor(Math.random() * 6) + 1;
+
             playElevatorPing();
 
+
+
             const rollBtn = document.getElementById('btn-ctrl-roll');
+
             rollBtn.disabled = true;
+
             rollBtn.textContent = `ROLLED A ${diceVal1}!`;
 
+
+
             renderStageQuestionBoard();
+
             renderPodium1Screen();
 
+
+
             let speechVisit = "Let's see what jurisdiction you are visiting on the spiral board.";
+
             if ('speechSynthesis' in window) {
+
                 window.speechSynthesis.cancel();
+
                 window.speechSynthesis.speak(new SpeechSynthesisUtterance(speechVisit));
+
             }
 
+
+
             setTimeout(() => {
+
                 if (playerAwayFromPodium || studioPoweredDown) return;
+
                 showHostState = 'VISITING_COUNTRY';
+
                 let newTargetIndex = Math.min(counterPositionIndex + diceVal1, boardTiles.length - 1);
+
                 triggerPawnHop(newTargetIndex);
 
+
+
                 let targetTile = boardTiles[newTargetIndex];
+
                 visitedCountryName = targetTile.userData.country;
 
+
+
                 if (newTargetIndex === boardTiles.length - 1) {
+
                     currentTriviaCountryIndex = COUNTRIES_LIST.length - 1;
+
                 } else if (newTargetIndex === 0) {
+
                     currentTriviaCountryIndex = 0;
+
                 } else {
+
                     currentTriviaCountryIndex = (newTargetIndex - 1) % COUNTRIES_LIST.length;
+
                 }
 
+
+
                 let poolKey = COUNTRIES_LIST[currentTriviaCountryIndex].poolKey;
+
                 let pool = COUNTRY_QUESTIONS[poolKey];
+
                 currentTriviaQuestionInPoolIndex = Math.floor(Math.random() * pool.length);
 
+
+
                 renderStageQuestionBoard();
+
                 renderPodium1Screen();
+
+
 
                 if (gameWon) return;
 
+
+
                 setTimeout(() => {
+
                     if (playerAwayFromPodium || studioPoweredDown) return;
+
                     startTriviaQuestionSequence();
+
                 }, 2500);
+
             }, 2500);
+
         }
+
+
 
         function startTriviaQuestionSequence() {
+
             showHostState = 'TRIVIA';
+
             answerLockedIn = false;
+
             triviaTimerActive = false;
+
             pendingQuestionTrigger = true;
+
             triviaCountdownSeconds = 30.0;
 
+
+
             const currentQ = getCurrentTriviaQuestionObject();
+
             let hostQuestionSpeech = `Now visiting ${visitedCountryName}. Here is your question: ${currentQ.q}. You have 30 seconds to answer!`;
 
+
+
             if ('speechSynthesis' in window) {
+
                 window.speechSynthesis.cancel();
+
                 let utter = new SpeechSynthesisUtterance(hostQuestionSpeech);
+
                 utter.onend = () => {
+
                     if (!playerAwayFromPodium && !studioPoweredDown) {
+
                         pendingQuestionTrigger = false;
+
                         triviaTimerActive = true;
+
                         renderStageQuestionBoard();
+
                         renderPodium1Screen();
+
                     }
+
                 };
+
                 window.speechSynthesis.speak(utter);
+
             } else {
+
                 setTimeout(() => {
+
                     if (!playerAwayFromPodium && !studioPoweredDown) {
+
                         pendingQuestionTrigger = false;
+
                         triviaTimerActive = true;
+
                     }
+
                 }, 4000);
+
             }
 
+
+
             renderStageQuestionBoard();
+
             renderPodium1Screen();
+
             document.getElementById('ctrl-status-msg').textContent = "Listen to host, then select your answer!";
+
         }
+
+
 
         function selectTriviaAnswer(aIdx) {
+
             if (!triviaTimerActive || answerLockedIn || gameWon || playerAwayFromPodium || studioPoweredDown) return;
+
             answerLockedIn = true;
+
             playerSelectedAnswer = aIdx;
+
             playElevatorPing();
+
+
 
             const currentQ = getCurrentTriviaQuestionObject();
+
             renderStageQuestionBoard();
+
             renderPodium1Screen();
+
+
 
             setTimeout(() => {
+
                 if (playerAwayFromPodium || studioPoweredDown) return;
+
                 showCorrectAnswerReveal = true;
+
                 if (playerSelectedAnswer === currentQ.correct) {
+
                     triviaAnswerStatus = "CORRECT!";
+
                     let speechCorrect = `Correct! ${currentQ.lesson}`;
+
                     if ('speechSynthesis' in window) {
+
                         window.speechSynthesis.cancel();
+
                         window.speechSynthesis.speak(new SpeechSynthesisUtterance(speechCorrect));
+
                     }
+
                 } else {
+
                     triviaAnswerStatus = "INCORRECT!";
+
                     triggerPawnHop(0);
+
                     let speechIncorrect = `Incorrect! Hopping back to the start. ${currentQ.lesson}`;
+
                     if ('speechSynthesis' in window) {
+
                         window.speechSynthesis.cancel();
+
                         window.speechSynthesis.speak(new SpeechSynthesisUtterance(speechIncorrect));
+
                     }
+
                 }
+
+
 
                 renderStageQuestionBoard();
+
                 renderPodium1Screen();
 
+
+
                 if (!gameWon) {
+
                     setTimeout(() => {
+
                         if (!playerAwayFromPodium && !studioPoweredDown) {
+
                             nextTriviaQuestion();
+
                         }
+
                     }, 12000);
+
                 }
+
             }, 1000);
+
         }
+
+
 
         function nextTriviaQuestion() {
+
             if (gameWon) return;
+
             showHostState = 'DICE_ROLL';
+
             diceFlickering = true;
+
             rollCountdownSeconds = 10.0;
+
             playerSelectedAnswer = null;
+
             triviaAnswerStatus = "";
+
             showCorrectAnswerReveal = false;
+
             answerLockedIn = false;
+
             triviaTimerActive = false;
+
             pendingQuestionTrigger = false;
 
+
+
             const rollBtn = document.getElementById('btn-ctrl-roll');
+
             rollBtn.disabled = false;
+
             rollBtn.classList.add('active-roll');
+
             rollBtn.textContent = "🎲 ROLL DICE NOW!";
+
             document.getElementById('ctrl-status-msg').textContent = "You have 10 seconds to roll your dice to see which jurisdiction you are visiting next!";
 
+
+
             let speechAutoRoll = "You have 10 seconds to roll your dice to see which jurisdiction you are visiting next!";
+
             if ('speechSynthesis' in window) {
+
                 window.speechSynthesis.cancel();
+
                 window.speechSynthesis.speak(new SpeechSynthesisUtterance(speechAutoRoll));
+
             }
+
+
 
             playElevatorPing();
+
             renderStageQuestionBoard();
+
             renderPodium1Screen();
+
         }
+
+
 
         document.getElementById('btn-ctrl-roll').addEventListener('click', () => {
+
             triggerDiceRollAction();
+
         });
+
+
 
         const ctrlChatBox = document.getElementById('ctrl-chat-box');
+
         const ctrlChatInput = document.getElementById('ctrl-chat-input');
+
         const btnCtrlSend = document.getElementById('btn-ctrl-send');
 
+
+
         function addCtrlChatMessage(author, text, isSelf = false) {
+
             const row = document.createElement('div');
+
             row.style.wordBreak = 'break-word';
+
             const authorSpan = document.createElement('strong');
+
             authorSpan.style.color = isSelf ? '#00f0ff' : '#39ff14';
+
             authorSpan.textContent = author + ': ';
+
             row.appendChild(authorSpan);
+
             row.appendChild(document.createTextNode(text));
+
             ctrlChatBox.appendChild(row);
+
             ctrlChatBox.scrollTop = ctrlChatBox.scrollHeight;
+
         }
+
+
 
         btnCtrlSend.addEventListener('click', () => {
+
             const txt = ctrlChatInput.value.trim();
+
             if (!txt) return;
+
             addCtrlChatMessage("Alex", txt, true);
 
+
+
             let lower = txt.toLowerCase();
+
             if (lower.includes('roll') || lower.includes('dice')) {
+
                 if (showHostState === 'DICE_ROLL' && diceFlickering) {
+
                     triggerDiceRollAction();
+
                 }
+
             } else if (lower === 'a' || lower === 'b' || lower === 'c' || lower === 'd') {
+
                 if (showHostState === 'TRIVIA' && triviaTimerActive && !answerLockedIn) {
+
                     let mapIdx = {'a':0, 'b':1, 'c':2, 'd':3};
+
                     selectTriviaAnswer(mapIdx[lower]);
+
                 }
+
             }
+
+
 
             ctrlChatInput.value = '';
+
         });
+
         ctrlChatInput.addEventListener('keydown', (e) => {
+
             if (e.key === 'Enter') btnCtrlSend.click();
+
         });
+
+
 
         function handlePartitionDoorClick() {
+
             if (!knight) return;
+
             let playerFlatPos = new THREE.Vector3(knight.group.position.x, 0, knight.group.position.z);
+
             if (playerFlatPos.distanceTo(new THREE.Vector3(0, 0, 0)) < 12) {
+
                 if (partitionDoorState === "CLOSED") {
+
                     partitionDoorState = "OPENING";
+
                 } else if (partitionDoorState === "OPEN") {
+
                     partitionDoorState = "CLOSING";
+
                 }
+
             }
+
         }
+
+
 
         function checkObjectClick(e) {
+
             mouseVec.x = (e.clientX / window.innerWidth) * 2 - 1;
+
             mouseVec.y = -(e.clientY / window.innerHeight) * 2 + 1;
 
+
+
             raycaster.setFromCamera(mouseVec, camera);
+
             const intersects = raycaster.intersectObjects(scene.children, true);
 
+
+
             if (intersects.length > 0) {
+
                 let hit = intersects[0];
+
                 if (hit.object.name === "callButton") {
+
                     let floorReq = hit.object.userData && hit.object.userData.floor ? hit.object.userData.floor : null;
+
                     handleElevatorInteraction(floorReq);
+
                     return true;
+
                 } else if (hit.object.name === "elevatorPanel") {
+
                     if (hit.uv) handlePanelClick(hit.uv);
+
                     return true;
+
                 } else if (hit.object.name === "podiumScreen") {
+
                     if (hit.uv && hit.object.userData) {
+
                         handlePodiumScreenClick(hit.object.userData.podiumId, hit.uv);
+
                     }
+
                     return true;
+
                 } else if (hit.object.name === "mainStudioScreen") {
+
                     if (hit.uv) {
+
                         handleMainStudioScreenClick(hit.uv);
+
                     }
+
                     return true;
+
                 } else if (hit.object.name === "partitionDoor") {
+
                     handlePartitionDoorClick();
+
                     return true;
+
                 }
+
             }
+
             return false;
+
         }
+
+
 
         function toScreenXY(worldVec) {
+
             const v = worldVec.clone().project(camera);
+
             return {
+
                 x: (v.x * 0.5 + 0.5) * window.innerWidth,
+
                 y: (-(v.y * 0.5) + 0.5) * window.innerHeight
+
             };
+
         }
 
+
+
         function calculateSector() {
+
             if (!knight) return 0;
 
+
+
             const topHeadWorld = new THREE.Vector3(0, 4.5, 0).applyMatrix4(knight.group.matrixWorld);
+
             const solesWorld = new THREE.Vector3(0, 0.0, 0).applyMatrix4(knight.group.matrixWorld);
+
             const centerWorld = new THREE.Vector3(0, 2.5, 0).applyMatrix4(knight.group.matrixWorld);
 
+
+
             const screenTop = toScreenXY(topHeadWorld);
+
             const screenBottom = toScreenXY(solesWorld);
+
             const screenCenter = toScreenXY(centerWorld);
 
+
+
             const minY = Math.min(screenTop.y, screenBottom.y);
+
             const maxY = Math.max(screenTop.y, screenBottom.y);
+
+
 
             if (mouse.y < minY || mouse.y > maxY) return 0;
 
+
+
             const third = (maxY - minY) / 3;
+
             let row = 0;
+
             if (mouse.y < minY + third) row = 1;
+
             else if (mouse.y < minY + third * 2) row = 2;
+
             else row = 3;
+
+
 
             const isRightOfCenter = mouse.x >= screenCenter.x;
 
+
+
             if (row === 1) return isRightOfCenter ? 2 : 1;
+
             if (row === 2) return isRightOfCenter ? 4 : 3;
+
             return isRightOfCenter ? 6 : 5;
+
         }
+
+
 
         const ZONE_NAMES = [
+
             "Neutral (Out of Range)",
+
             "1: High-Left (NW Overhead Guard)",
+
             "2: High-Right (NE Overhead Thrust)",
+
             "3: Middle-Left (West Shield Brace)",
+
             "4: Middle-Right (East Slash Stance)",
+
             "5: Low-Left (SW Low Shield Leg Guard)",
+
             "6: Low-Right (SE Underhand Low Thrust)"
+
         ];
 
+
+
         function triggerAttack(type) {
+
             if (!knight) return;
+
             knight.isAttacking = true;
+
             knight.attackProgress = 0.01;
+
             knight.attackType = type;
+
         }
 
+
+
         window.onmousedown = (e) => {
+
             if (!knight || !gameRunning) return;
+
             if (checkObjectClick(e)) return;
 
+
+
             if (playerCurrentFloor === "BASEMENT" && undergroundGroup.visible) {
+
                 const pPos = knight.group.position;
+
                 for (let w of reelWalls) {
+
                     let dist = (w.axis === 'z')
+
                         ? (Math.abs(pPos.x - w.x) < 4.0 && Math.abs(pPos.z - w.z) < 8.5)
+
                         : (Math.abs(pPos.z - w.z) < 4.0 && Math.abs(pPos.x - w.x) < 8.5);
+
                     if (dist) {
+
                         triggerWallSpin(w);
+
                         break;
+
                     }
+
                 }
+
             }
+
+
 
             let chosenType = '';
+
             if (e.button === 0) {
+
                 if (knight.activeZone === 1) chosenType = 'shield_high_shove';
+
                 else if (knight.activeZone === 2) chosenType = 'sword_high_cleave';
+
                 else if (knight.activeZone === 3) chosenType = 'shield_mid_shove';
+
                 else if (knight.activeZone === 4) chosenType = 'sword_mid_slash';
+
                 else if (knight.activeZone === 5) chosenType = 'shield_low_shove';
+
                 else if (knight.activeZone === 6) chosenType = 'sword_low_slash';
+
                 else chosenType = 'sword_mid_slash';
+
             } else if (e.button === 2) {
+
                 if (knight.activeZone === 1) chosenType = 'shield_high_punch';
+
                 else if (knight.activeZone === 2) chosenType = 'sword_high_thrust';
+
                 else if (knight.activeZone === 3) chosenType = 'shield_mid_punch';
+
                 else if (knight.activeZone === 4) chosenType = 'sword_mid_thrust';
+
                 else if (knight.activeZone === 5) chosenType = 'shield_low_guard';
+
                 else if (knight.activeZone === 6) chosenType = 'sword_low_thrust';
+
                 else chosenType = 'sword_mid_thrust';
+
             }
+
+
 
             if (chosenType) {
+
                 triggerAttack(chosenType);
+
             }
+
         };
 
+
+
         function applyDirectionalRigging(zone, delta) {
+
             const normX = (mouse.x / window.innerWidth) * 2 - 1;
+
             const normY = (mouse.y / window.innerHeight) * 2 - 1;
 
+
+
             let targetHeadPitch = (-normY * 0.75) + touchLookPitch;
+
             let targetHeadYaw = (-normX * 0.95) + touchLookYaw;
 
+
+
             // Restrict head range: less up/down movement, wider left/right range
-            const LIMIT_UP = 0.2;
-            const LIMIT_DOWN = -0.2;
-            const LIMIT_LEFT = 1.3;
-            const LIMIT_RIGHT = -1.3;
+
+            const LIMIT_UP = 0.2;     
+
+            const LIMIT_DOWN = -0.2;  
+
+            const LIMIT_LEFT = 1.3;   
+
+            const LIMIT_RIGHT = -1.3; 
+
+
 
             targetHeadPitch = Math.max(LIMIT_DOWN, Math.min(LIMIT_UP, targetHeadPitch));
+
             targetHeadYaw = Math.max(LIMIT_RIGHT, Math.min(LIMIT_LEFT, targetHeadYaw));
+
             const targetHeadRoll = -normX * normY * 0.15;
 
+
+
             const tHeadRot = new THREE.Euler(targetHeadPitch, targetHeadYaw, targetHeadRoll);
+
             let tSwordRot = knight.defaultSwordRot.clone();
+
             let tSwordPos = knight.defaultSwordPos.clone();
+
             let tShieldRot = knight.defaultShieldRot.clone();
+
             let tShieldPos = knight.defaultShieldPos.clone();
+
+
 
             let lerpSpeed = knight.isAttacking ? 0.85 : 0.45;
 
+
+
             switch (zone) {
+
                 case 1:
+
                     if (knight.isAttacking && knight.attackType === 'shield_high_punch') {
+
                         knight.attackProgress += delta * 5.0;
+
                         const arc = Math.sin(Math.min(1.0, knight.attackProgress) * Math.PI);
+
                         tShieldPos.set(-1.5 - arc * 0.6, 1.45 - arc * 0.25, -0.6 - arc * 4.0);
+
                         tShieldRot.set(-0.25, 0.35, 0.38);
+
                         tSwordPos.set(1.4, 0.2, 0.2); tSwordRot.set(-0.15, -0.45, -0.1);
+
                         lerpSpeed = 1.0;
+
                         if (knight.attackProgress >= 1.0) { knight.isAttacking = false; knight.attackProgress = 0; knight.attackType = ''; }
+
                     } else if (knight.isAttacking && knight.attackType === 'shield_high_shove') {
+
                         knight.attackProgress += delta * 4.0;
+
                         const arc = Math.sin(Math.min(1.0, knight.attackProgress) * Math.PI);
+
                         const stepDelta = Math.cos(Math.min(1.0, knight.attackProgress) * Math.PI) * 0.08;
+
                         knight.group.position.x -= Math.sin(knight.angle) * stepDelta;
+
                         knight.group.position.z -= Math.cos(knight.angle) * stepDelta;
+
+
 
                         tShieldPos.set(-1.1 - arc * 0.5, 2.2 + arc * 0.4, -1.0 - arc * 4.6);
+
                         tShieldRot.set(-0.15, 0.25, 0.15);
+
                         tSwordPos.set(1.4, 0.2, 0.5); tSwordRot.set(0.1, -0.5, 0.1);
+
                         lerpSpeed = 1.0;
+
                         if (knight.attackProgress >= 1.0) { knight.isAttacking = false; knight.attackProgress = 0; knight.attackType = ''; }
+
                     } else {
+
                         tShieldPos.set(-1.4, 1.5, -0.6); tShieldRot.set(-0.35, 0.3, 0.2);
+
                         tSwordPos.set(0.6, 0.2, -0.6); tSwordRot.set(0.1, -0.1, 0);
+
                     }
+
                     break;
+
                 case 2:
+
                     if (knight.isAttacking && knight.attackType === 'sword_high_thrust') {
+
                         knight.attackProgress += delta * 5.0;
+
                         const arc = Math.sin(Math.min(1.0, knight.attackProgress) * Math.PI);
+
                         tSwordPos.set(1.5 + arc * 0.5, 1.45 - arc * 0.25, -0.6 - arc * 4.0);
+
                         tSwordRot.set(-1.52, -0.35, -0.38);
+
                         tShieldPos.set(-1.4, 0.2, 0.2); tShieldRot.set(0.15, 0.45, 0.1);
+
                         lerpSpeed = 1.0;
+
                         if (knight.attackProgress >= 1.0) { knight.isAttacking = false; knight.attackProgress = 0; knight.attackType = ''; }
+
                     } else if (knight.isAttacking && knight.attackType === 'sword_high_cleave') {
+
                         knight.attackProgress += delta * 4.0;
+
                         const p = Math.min(1.0, knight.attackProgress);
+
                         const stepDelta = Math.cos(p * Math.PI) * 0.10;
+
                         knight.group.position.x -= Math.sin(knight.angle) * stepDelta;
+
                         knight.group.position.z -= Math.cos(knight.angle) * stepDelta;
+
+
 
                         const slashX = THREE.MathUtils.lerp(1.8, -0.4, p);
+
                         const slashY = THREE.MathUtils.lerp(2.6, 0.2, p);
+
                         const slashZ = -0.6 - Math.sin(p * Math.PI) * 3.6;
+
                         tSwordPos.set(slashX, slashY, slashZ);
+
                         tSwordRot.set(-1.2 + p * 0.8, -0.4, -0.8 + p * 1.6);
+
                         tShieldPos.set(-1.2, 0.3, -0.2); tShieldRot.set(0.1, 0.3, 0.1);
+
                         lerpSpeed = 1.0;
+
                         if (knight.attackProgress >= 1.0) { knight.isAttacking = false; knight.attackProgress = 0; knight.attackType = ''; }
+
                     } else {
+
                         tSwordPos.set(1.4, 1.5, -0.6); tSwordRot.set(-1.3, -0.3, -0.4);
+
                         tShieldPos.set(-0.6, 0.2, -0.6); tShieldRot.set(0.1, 0.1, 0);
+
                     }
+
                     break;
+
                 case 3:
+
                     if (knight.isAttacking && knight.attackType === 'shield_mid_punch') {
+
                         knight.attackProgress += delta * 5.0;
+
                         const arc = Math.sin(Math.min(1.0, knight.attackProgress) * Math.PI);
+
                         tShieldPos.set(-1.5 - arc * 0.4, 0.5, -0.6 - arc * 4.2);
+
                         tShieldRot.set(0.0, 0.25, 0.05);
+
                         tSwordPos.set(1.3, 0.0, 0.3); tSwordRot.set(0.2, -0.5, 0.2);
+
                         lerpSpeed = 1.0;
+
                         if (knight.attackProgress >= 1.0) { knight.isAttacking = false; knight.attackProgress = 0; knight.attackType = ''; }
+
                     } else if (knight.isAttacking && knight.attackType === 'shield_mid_shove') {
+
                         knight.attackProgress += delta * 4.0;
+
                         const arc = Math.sin(Math.min(1.0, knight.attackProgress) * Math.PI);
+
                         const stepDelta = Math.cos(Math.min(1.0, knight.attackProgress) * Math.PI) * 0.08;
+
                         knight.group.position.x -= Math.sin(knight.angle) * stepDelta;
+
                         knight.group.position.z -= Math.cos(knight.angle) * stepDelta;
+
+
 
                         tShieldPos.set(-1.2 - arc * 0.5, 0.7 + arc * 0.3, -1.0 - arc * 4.6);
+
                         tShieldRot.set(-0.15, 0.25, 0.15);
+
                         tSwordPos.set(1.4, 0.2, 0.5); tSwordRot.set(0.1, -0.5, 0.1);
+
                         lerpSpeed = 1.0;
+
                         if (knight.attackProgress >= 1.0) { knight.isAttacking = false; knight.attackProgress = 0; knight.attackType = ''; }
+
                     } else {
+
                         tShieldPos.set(-1.4, 0.5, -0.7); tShieldRot.set(-0.05, 0.85, 0.0);
+
                         tSwordPos.set(0.5, 0.3, -0.3); tSwordRot.set(0.1, 0.2, 0.1);
+
                     }
+
                     break;
+
                 case 4:
+
                     if (knight.isAttacking && knight.attackType === 'sword_mid_thrust') {
+
                         knight.attackProgress += delta * 5.0;
+
                         const arc = Math.sin(Math.min(1.0, knight.attackProgress) * Math.PI);
+
                         tSwordPos.set(1.5 + arc * 0.4, 0.5, -0.6 - arc * 4.4);
+
                         tSwordRot.set(-1.57, -0.2, 0.0);
+
                         tShieldPos.set(-1.2, 0.3, 0.0); tShieldRot.set(0.0, 0.4, 0.1);
+
                         lerpSpeed = 1.0;
+
                         if (knight.attackProgress >= 1.0) { knight.isAttacking = false; knight.attackProgress = 0; knight.attackType = ''; }
+
                     } else if (knight.isAttacking && knight.attackType === 'sword_mid_slash') {
+
                         knight.attackProgress += delta * 4.0;
+
                         const p = Math.min(1.0, knight.attackProgress);
+
                         const stepDelta = Math.cos(p * Math.PI) * 0.10;
+
                         knight.group.position.x -= Math.sin(knight.angle) * stepDelta;
+
                         knight.group.position.z -= Math.cos(knight.angle) * stepDelta;
+
+
 
                         const slashX = THREE.MathUtils.lerp(1.9, -0.8, p);
+
                         const slashZ = -0.6 - Math.sin(p * Math.PI) * 3.8;
+
                         tSwordPos.set(slashX, 0.6, slashZ);
+
                         tSwordRot.set(-0.3, -0.6 + p * 1.4, -Math.PI / 2.3);
+
                         tShieldPos.set(-1.3, 0.3, 0.0); tShieldRot.set(0.1, 0.4, 0.0);
+
                         lerpSpeed = 1.0;
+
                         if (knight.attackProgress >= 1.0) { knight.isAttacking = false; knight.attackProgress = 0; knight.attackType = ''; }
+
                     } else {
+
                         tSwordPos.set(1.6, 0.4, -0.5); tSwordRot.set(0.1, -0.3, -Math.PI / 2.5);
+
                         tShieldPos.set(-0.7, 0.4, -0.4); tShieldRot.set(-0.1, -0.1, 0);
+
                     }
+
                     break;
+
                 case 5:
+
                     if (knight.isAttacking && knight.attackType === 'shield_low_guard') {
+
                         knight.attackProgress += delta * 5.0;
+
                         const arc = Math.sin(Math.min(1.0, knight.attackProgress) * Math.PI);
+
                         tShieldPos.set(-1.5 - arc * 0.35, -1.8 - arc * 0.4, -0.7 - arc * 2.8);
+
                         tShieldRot.set(0.8, 0.35, -0.15);
+
                         tSwordPos.set(1.2, 1.2, 0.0); tSwordRot.set(-0.8, -0.2, 0.2);
+
                         lerpSpeed = 1.0;
+
                         if (knight.attackProgress >= 1.0) { knight.isAttacking = false; knight.attackProgress = 0; knight.attackType = ''; }
+
                     } else if (knight.isAttacking && knight.attackType === 'shield_low_shove') {
+
                         knight.attackProgress += delta * 4.0;
+
                         const arc = Math.sin(Math.min(1.0, knight.attackProgress) * Math.PI);
+
                         const stepDelta = Math.cos(Math.min(1.0, knight.attackProgress) * Math.PI) * 0.08;
+
                         knight.group.position.x -= Math.sin(knight.angle) * stepDelta;
+
                         knight.group.position.z -= Math.cos(knight.angle) * stepDelta;
+
+
 
                         tShieldPos.set(-0.9 - arc * 0.3, -1.2 + arc * 0.8, -1.0 - arc * 4.4);
+
                         tShieldRot.set(0.35, 0.1, 0.0);
+
                         tSwordPos.set(1.3, 0.9, 0.2); tSwordRot.set(-0.5, -0.3, 0.1);
+
                         lerpSpeed = 1.0;
+
                         if (knight.attackProgress >= 1.0) { knight.isAttacking = false; knight.attackProgress = 0; knight.attackType = ''; }
+
                     } else {
+
                         tShieldPos.set(-1.3, -1.2, -0.6); tShieldRot.set(0.45, 0.35, -0.15);
+
                         tSwordPos.set(0.8, 0.9, -0.3); tSwordRot.set(-0.6, 0.2, 0.3);
+
                     }
+
                     break;
+
                 case 6:
+
                     if (knight.isAttacking && knight.attackType === 'sword_low_thrust') {
+
                         knight.attackProgress += delta * 5.0;
+
                         const arc = Math.sin(Math.min(1.0, knight.attackProgress) * Math.PI);
+
                         tSwordPos.set(1.4 + arc * 0.35, -0.8 - arc * 0.2, -0.7 - arc * 4.2);
+
                         tSwordRot.set(-1.6, -0.1, -0.3);
+
                         tShieldPos.set(-1.1, 0.8, -0.3); tShieldRot.set(-0.35, 0.25, 0.0);
+
                         lerpSpeed = 1.0;
+
                         if (knight.attackProgress >= 1.0) { knight.isAttacking = false; knight.attackProgress = 0; knight.attackType = ''; }
+
                     } else if (knight.isAttacking && knight.attackType === 'sword_low_slash') {
+
                         knight.attackProgress += delta * 4.0;
+
                         const p = Math.min(1.0, knight.attackProgress);
+
                         const stepDelta = Math.cos(p * Math.PI) * 0.10;
+
                         knight.group.position.x -= Math.sin(knight.angle) * stepDelta;
+
                         knight.group.position.z -= Math.cos(knight.angle) * stepDelta;
 
+
+
                         const slashX = THREE.MathUtils.lerp(1.7, -0.6, p);
+
                         const slashY = THREE.MathUtils.lerp(-1.0, 1.4, p);
+
                         const slashZ = -0.7 - Math.sin(p * Math.PI) * 3.6;
+
                         tSwordPos.set(slashX, slashY, slashZ);
+
                         tSwordRot.set(-1.6 + p * 1.8, -0.3, -0.5 + p * 1.2);
+
                         tShieldPos.set(-1.1, 0.7, -0.3); tShieldRot.set(-0.25, 0.2, 0.0);
+
                         lerpSpeed = 1.0;
+
                         if (knight.attackProgress >= 1.0) { knight.isAttacking = false; knight.attackProgress = 0; knight.attackType = ''; }
+
                     } else {
+
                         tSwordPos.set(1.2, -0.6, -0.8);
+
                         tSwordRot.set(-1.65, 0.15, -0.35);
+
                         tShieldPos.set(-0.75, 0.8, -0.5);
+
                         tShieldRot.set(-0.35, 0.15, 0.0);
+
                     }
+
                     break;
+
                 default:
+
                     break;
+
             }
+
+
 
             knight.headPivot.rotation.x = THREE.MathUtils.lerp(knight.headPivot.rotation.x, tHeadRot.x, lerpSpeed);
+
             knight.headPivot.rotation.y = THREE.MathUtils.lerp(knight.headPivot.rotation.y, tHeadRot.y, lerpSpeed);
+
             knight.headPivot.rotation.z = THREE.MathUtils.lerp(knight.headPivot.rotation.z, tHeadRot.z, lerpSpeed);
 
+
+
             knight.sword.position.lerp(tSwordPos, lerpSpeed);
+
             knight.sword.rotation.x = THREE.MathUtils.lerp(knight.sword.rotation.x, tSwordRot.x, lerpSpeed);
+
             knight.sword.rotation.y = THREE.MathUtils.lerp(knight.sword.rotation.y, tSwordRot.y, lerpSpeed);
+
             knight.sword.rotation.z = THREE.MathUtils.lerp(knight.sword.rotation.z, tSwordRot.z, lerpSpeed);
 
+
+
             knight.shield.position.lerp(tShieldPos, lerpSpeed);
+
             knight.shield.rotation.x = THREE.MathUtils.lerp(knight.shield.rotation.x, tShieldRot.x, lerpSpeed);
+
             knight.shield.rotation.y = THREE.MathUtils.lerp(knight.shield.rotation.y, tShieldRot.y, lerpSpeed);
+
             knight.shield.rotation.z = THREE.MathUtils.lerp(knight.shield.rotation.z, tShieldRot.z, lerpSpeed);
 
+
+
             rebuildKnightArms();
+
         }
+
+
 
         const basementObstacles = [
+
             { minX: 11.5, maxX: 18.5, minZ: -39.0, maxZ: -31.0 },
+
             { minX: -18.0, maxX: -12.0, minZ: -35.0, maxZ: -25.0 },
+
             { minX: 20.5, maxX: 29.5, minZ: -8.0, maxZ: -2.0 },
+
             { minX: 8.0, maxX: 12.0, minZ: 11.0, maxZ: 19.0 },
+
             { minX: -23.0, maxX: -17.0, minZ: 7.0, maxZ: 13.0 },
+
             { minX: -18.0, maxX: -10.0, minZ: 27.5, maxZ: 32.5 },
+
             { minX: 16.5, maxX: 23.5, minZ: 31.5, maxZ: 38.5 },
+
             { minX: -13.0, maxX: 13.0, minZ: -19.5, maxZ: -16.5 }
+
         ];
+
+
 
         const arcadeObstacles = machinePositions.map(pos => ({
+
             minX: pos.x - 2.5,
+
             maxX: pos.x + 2.5,
+
             minZ: pos.z - 2.5,
+
             maxZ: pos.z + 2.5
+
         }));
 
+
+
         const groundFloorObstacles = [
+
             { minX: -97.0, maxX: -2.0, minZ: -0.6, maxZ: 0.6 },
+
             { minX: 2.0, maxX: 97.0, minZ: -0.6, maxZ: 0.6 },
+
             { minX: -2.3, maxX: -2.0, minZ: -0.3, maxZ: 0.3 },
+
             { minX: 2.0, maxX: 2.3, minZ: -0.3, maxZ: 0.3 }
+
         ];
 
+
+
         function resolveCircleBoxCollision(pos, radius, box) {
+
             const nearestX = Math.max(box.minX, Math.min(pos.x, box.maxX));
+
             const nearestZ = Math.max(box.minZ, Math.min(pos.z, box.maxZ));
 
+
+
             const dx = pos.x - nearestX;
+
             const dz = pos.z - nearestZ;
+
             const distSq = dx * dx + dz * dz;
 
+
+
             if (distSq < radius * radius) {
+
                 const dist = Math.sqrt(distSq);
+
                 if (dist > 0.0001) {
+
                     const overlap = radius - dist;
+
                     pos.x += (dx / dist) * overlap;
+
                     pos.z += (dz / dist) * overlap;
+
                 } else {
+
                     const pushLeft = Math.abs(pos.x - box.minX);
+
                     const pushRight = Math.abs(box.maxX - pos.x);
+
                     const pushDown = Math.abs(pos.z - box.minZ);
+
                     const pushUp = Math.abs(box.maxZ - pos.z);
+
                     const minPush = Math.min(pushLeft, pushRight, pushDown, pushUp);
 
+
+
                     if (minPush === pushLeft) pos.x = box.minX - radius;
+
                     else if (minPush === pushRight) pos.x = box.maxX + radius;
+
                     else if (minPush === pushDown) pos.z = box.minZ - radius;
+
                     else pos.z = box.maxZ + radius;
+
                 }
+
             }
+
         }
 
+
+
         const clock = new THREE.Clock(false);
+
         let lastPanelUpdate = 0;
 
+
+
         function gameLoop() {
+
             requestAnimationFrame(gameLoop);
+
             const delta = Math.min(clock.getDelta(), 0.1);
+
             const time = clock.getElapsedTime();
 
+
+
             updateSpiralCarpetTexture(time);
+
             updateStartTileTexture(time);
 
+
+
             if (isHopping) {
+
                 updatePawnHopAnimation(delta);
+
             }
+
+
 
             if (lockedOutTimer > 0) {
+
                 lockedOutTimer -= delta;
+
                 if (lockedOutTimer < 0) lockedOutTimer = 0;
+
             }
+
+
 
             if (soloGameLockedIn && studioGameActive && !gameWon && !studioPoweredDown) {
+
                 let boardCentreWorldPos = new THREE.Vector3(-35.0, finalLandingY, studioCenterZ - 30.0);
+
                 let playerWorldPos = knight.group.position;
+
                 let distFromCentre = playerWorldPos.distanceTo(boardCentreWorldPos);
 
+
+
                 if (distFromCentre > 24.0) {
+
                     if (!playerAwayFromPodium) {
+
                         playerAwayFromPodium = true;
+
+                        document.getElementById('btn-ctrl-continue').style.display = 'block';
+
                         if ('speechSynthesis' in window) {
+
                             window.speechSynthesis.cancel();
+
                         }
+
                         let jokeText = RETURN_JOKES[returnJokeIndex];
-                        let awaySpeech = `Game paused! ${jokeText} Return to the podium to resume.`;
+
+                        let awaySpeech = `Game paused! ${jokeText} Click force continue to resume.`;
+
                         if ('speechSynthesis' in window) {
+
                             window.speechSynthesis.speak(new SpeechSynthesisUtterance(awaySpeech));
+
                         }
+
                     }
+
                 } else {
+
                     if (playerAwayFromPodium) {
+
                         forceContinueGameShow();
+
                     }
+
                 }
+
             }
+
+
 
             if (!playerAwayFromPodium && !studioPoweredDown) {
+
                 if (soloGameLockedIn && showClockSeconds > 0) {
+
                     showClockSeconds -= delta;
+
                     if (showClockSeconds <= 0) {
+
                         showClockSeconds = 0;
+
                         soloGameLockedIn = false;
+
                     }
+
                     renderShowClockTexture();
+
                 }
+
+
 
                 if (showHostState === 'DICE_ROLL' && rollCountdownSeconds > 0) {
+
                     rollCountdownSeconds -= delta;
+
                     if (rollCountdownSeconds <= 0) {
+
                         rollCountdownSeconds = 0;
+
                         if (diceFlickering) {
+
                             triggerDiceRollAction();
+
                         }
+
                     }
+
                 }
+
+
 
                 if (showHostState === 'TRIVIA' && triviaTimerActive && !answerLockedIn && triviaCountdownSeconds > 0) {
+
                     triviaCountdownSeconds -= delta;
+
                     if (triviaCountdownSeconds <= 0) {
+
                         triviaCountdownSeconds = 0;
+
                         selectTriviaAnswer(99);
+
                     }
+
                 }
+
             }
+
+
 
             renderStageQuestionBoard();
+
             renderPodium1Screen();
 
+
+
             let currentZoneName = ZONE_NAMES[knight ? knight.activeZone : 0];
+
             const zoneDisplayEl = document.getElementById('zone-display');
+
             if (zoneDisplayEl) zoneDisplayEl.textContent = currentZoneName;
 
+            
+
             const modalFloorEl = document.getElementById('modal-floor');
+
             const modalStatusEl = document.getElementById('modal-status');
+
             const modalZoneEl = document.getElementById('modal-zone');
+
             if (modalFloorEl) modalFloorEl.textContent = playerCurrentFloor;
+
             if (modalStatusEl) modalStatusEl.textContent = knight && knight.isAttacking ? 'Attacking' : (Math.abs(knight.speed) > 0.01 ? 'Moving' : 'Idle');
+
             if (modalZoneEl) modalZoneEl.textContent = currentZoneName;
 
+
+
             if (knight && knight.group.position.z < gateZ && !studioGameActive) {
+
                 enterStudioAutomatically();
+
             }
 
+
+
             if (knight) {
+
                 let baseLiftY = 0;
+
                 let topLiftY = 17.0;
+
                 let currentLiftY = baseLiftY + (elevatorYProgress * (topLiftY - baseLiftY));
 
+
+
                 let liftGoneUpFromBasement = currentLiftY > (basementY + 2.5);
+
                 if (playerCurrentFloor === "BASEMENT" && liftGoneUpFromBasement) {
+
                     undergroundGroup.visible = true;
+
                 } else {
+
                     undergroundGroup.visible = false;
+
                 }
+
+
 
                 updateAutomaticGothicGates();
 
+
+
                 const insideLiftFootprint = (knight.group.position.x > -40.5 && knight.group.position.x < -29.5 && knight.group.position.z > -50.5 && knight.group.position.z < -39.5);
+
                 const isActuallyInsideCar = insideLiftFootprint && Math.abs(knight.group.position.y - currentLiftY) < 1.8;
 
+
+
                 // Mobile tunnel movement speed booster (increased speed down in the tunnels)
-                let isInTunnels = (playerCurrentFloor === "BASEMENT" && undergroundGroup.visible);
-                let mobileTunnelSpeedBonus = (isMobileDevice && isInTunnels) ? 2.4 : 1.0;
+
+let isInTunnels = (playerCurrentFloor === "BASEMENT" && undergroundGroup.visible);
+
+let mobileTunnelSpeedBonus = (isMobileDevice && isInTunnels) ? 2.4 : 1.0;
+
+
 
                 const currentMaxSpeed = (isActuallyInsideCar ? 0.38 : 0.70) * mobileTunnelSpeedBonus;
+
                 const currentAccel = isActuallyInsideCar ? 0.05 : 0.08;
 
+
+
                 const isMovingForward = (keys['w'] || keys['arrowup']);
+
                 const isMovingBackward = (keys['s'] || keys['arrowdown']);
+
                 const isTurningLeft = (keys['a'] || keys['arrowleft']);
+
                 const isTurningRight = (keys['d'] || keys['arrowright']);
 
+
+
                 if (isMovingForward) {
+
                     knight.speed = Math.min(currentMaxSpeed, knight.speed + currentAccel);
+
                 } else if (isMovingBackward) {
+
                     knight.speed = Math.max(-currentMaxSpeed * 0.6, knight.speed - currentAccel);
+
                 } else {
+
                     if (knight.speed > 0) knight.speed = Math.max(0, knight.speed - knight.decel);
+
                     if (knight.speed < 0) knight.speed = Math.min(0, knight.speed + knight.decel);
+
                 }
 
+
+
                 // Mobile game show area turning speed booster
+
                 let isInGameShowArea = knight.group.position.z < gateZ;
+
                 let turnSpeed = (isMobileDevice && isInGameShowArea) ? 0.085 : 0.045;
 
+
+
                 if (isTurningLeft) knight.angle += turnSpeed;
+
                 if (isTurningRight) knight.angle -= turnSpeed;
+
                 knight.group.rotation.y = knight.angle;
 
+
+
                 let nextPos = knight.group.position.clone();
+
                 nextPos.x -= Math.sin(knight.angle) * knight.speed;
+
                 nextPos.z -= Math.cos(knight.angle) * knight.speed;
+
+
 
                 const playerRadius = 1.25;
 
+
+
                 let inUndergroundZone = (playerCurrentFloor === "BASEMENT" && undergroundGroup.visible && nextPos.z <= -39.5);
 
+
+
                 if (!isActuallyInsideCar && !inUndergroundZone) {
+
                     let inStudioZone = nextPos.z < gateZ;
+
                     if (inStudioZone) {
+
                         let confineRadiusX = soloGameLockedIn ? (studioWidth / 2) - 3.0 : (studioWidth / 2) - playerRadius;
+
                         let confineMinZ = soloGameLockedIn ? studioCenterZ - (studioLength / 2) + 3.0 : studioCenterZ - (studioLength / 2) + playerRadius;
+
                         let confineMaxZ = soloGameLockedIn ? studioCenterZ + (studioLength / 2) - 3.0 : studioCenterZ + (studioLength / 2) - playerRadius;
 
+
+
                         nextPos.x = Math.max(-35.0 - confineRadiusX, Math.min(-35.0 + confineRadiusX, nextPos.x));
+
                         nextPos.z = Math.max(confineMinZ, Math.min(confineMaxZ, nextPos.z));
+
                     } else {
+
                         nextPos.x = Math.max(-98 + playerRadius, Math.min(98 - playerRadius, nextPos.x));
+
                         if (playerCurrentFloor === "1" || playerCurrentFloor === "ROOFTOP") {
+
                             nextPos.z = Math.max(-49.5 + playerRadius, Math.min(-0.5 - playerRadius, nextPos.z));
+
                         } else {
+
                             nextPos.z = Math.max(-98 + playerRadius, Math.min(98 - playerRadius, nextPos.z));
+
                         }
+
                     }
+
                 }
+
+
 
                 if (playerCurrentFloor === "GROUND FLOOR") {
+
                     let doorOpen = (partitionDoorState === "OPEN" || partitionDoorState === "OPENING");
 
+
+
                     groundFloorObstacles.forEach(obs => {
+
                         resolveCircleBoxCollision(nextPos, playerRadius, obs);
+
                     });
+
+
 
                     if (!doorOpen) {
+
                         resolveCircleBoxCollision(nextPos, playerRadius, { minX: -2.0, maxX: 2.0, minZ: -0.3, maxZ: 0.3 });
+
                     }
+
+
 
                     arcadeObstacles.forEach(obs => {
+
                         resolveCircleBoxCollision(nextPos, playerRadius, obs);
+
                     });
+
                 }
+
+
 
                 if (playerCurrentFloor === "BASEMENT" && !inUndergroundZone) {
+
                     basementObstacles.forEach(obs => {
+
                         resolveCircleBoxCollision(nextPos, playerRadius, obs);
+
                     });
+
                 }
+
+
 
                 let inLiftX = (nextPos.x > -40.5 && nextPos.x < -29.5);
+
                 let inLiftZ = (nextPos.z > -50.5 && nextPos.z < -39.5);
+
                 let insideShaftFootprint = inLiftX && inLiftZ;
 
+
+
                 let liftDoorOpen = (elevatorState === "OPEN" || elevatorState === "OPENING") && (currentFloor === playerCurrentFloor);
+
                 let canEnterShaft = liftDoorOpen || (playerCurrentFloor === "BASEMENT" && liftGoneUpFromBasement);
+
                 let inDoorwayX = Math.abs(nextPos.x - (-35.0)) < 2.3;
 
+
+
                 if (inUndergroundZone) {
+
                     let matchedCrossCenter = null;
+
                     for (let cZ of crossroadCenters) {
+
                         if (nextPos.z < (cZ + crossroadHalfWidth) && nextPos.z > (cZ - crossroadHalfWidth)) {
+
                             matchedCrossCenter = cZ;
+
                             break;
+
                         }
+
                     }
+
+
 
                     if (nextPos.z < gateZ) {
+
                         let confineRadiusX = soloGameLockedIn ? (studioWidth / 2) - 3.0 : (studioWidth / 2) - playerRadius;
+
                         let confineMinZ = soloGameLockedIn ? studioCenterZ - (studioLength / 2) + 3.0 : studioCenterZ - (studioLength / 2) + playerRadius;
+
                         let confineMaxZ = soloGameLockedIn ? studioCenterZ + (studioLength / 2) - 3.0 : studioCenterZ + (studioLength / 2) - playerRadius;
 
+
+
                         nextPos.x = Math.max(-35.0 - confineRadiusX, Math.min(-35.0 + confineRadiusX, nextPos.x));
+
                         nextPos.z = Math.max(confineMinZ, Math.min(confineMaxZ, nextPos.z));
+
                     } else if (matchedCrossCenter !== null) {
+
                         const cNorthZ = matchedCrossCenter - crossroadHalfWidth;
+
                         const cSouthZ = matchedCrossCenter + crossroadHalfWidth;
+
                         nextPos.z = Math.max(cNorthZ + 0.6, Math.min(cSouthZ - 0.6, nextPos.z));
+
                         nextPos.x = Math.max(westEndX + 1.2, Math.min(eastEndX - 1.2, nextPos.x));
+
                     } else {
+
                         nextPos.x = Math.max(-38.0 + playerRadius * 0.4, Math.min(-32.0 - playerRadius * 0.4, nextPos.x));
+
                     }
+
+
 
                     for (let w of reelWalls) {
+
                         if (w.axis === 'z') {
+
                             const distToWall = Math.abs(nextPos.z - w.z);
+
                             if (w.isUnlocked && distToWall > 6.0) {
+
                                 w.isUnlocked = false;
+
                                 w.borderMesh.material.color.set('#ff0055');
+
                                 w.borderMesh.material.opacity = 1.0;
+
                                 w.screenMat.opacity = 1.0;
+
                                 renderWallReelCanvas(w, 0);
+
                             }
+
                             if (!w.isUnlocked && Math.abs(nextPos.x - w.x) < 3.2) {
+
                                 const curZ = knight.group.position.z;
+
                                 if (curZ >= w.z + 1.2 && nextPos.z < w.z + 1.2) nextPos.z = w.z + 1.2;
+
                                 else if (curZ <= w.z - 1.2 && nextPos.z > w.z - 1.2) nextPos.z = w.z - 1.2;
+
                             }
+
                         } else if (w.axis === 'x') {
+
                             const distToWall = Math.abs(nextPos.x - w.x);
+
                             if (w.isUnlocked && distToWall > 6.0) {
+
                                 w.isUnlocked = false;
+
                                 w.borderMesh.material.color.set('#ff0055');
+
                                 w.borderMesh.material.opacity = 1.0;
+
                                 w.screenMat.opacity = 1.0;
+
                                 renderWallReelCanvas(w, 0);
+
                             }
+
                             if (!w.isUnlocked && Math.abs(nextPos.z - w.z) < 3.2) {
+
                                 const curX = knight.group.position.x;
+
                                 if (curX >= w.x + 1.2 && nextPos.x < w.x + 1.2) nextPos.x = w.x + 1.2;
+
                                 else if (curX <= w.x - 1.2 && nextPos.x > w.x - 1.2) nextPos.x = w.x - 1.2;
+
                             }
+
                         }
+
                     }
+
+
 
                     if (gateState !== "OPEN" && nextPos.z < gateZ && nextPos.z > gateZ - 4.0) {
+
                         nextPos.z = Math.max(gateZ + playerRadius * 0.4, nextPos.z);
+
                     }
+
                 } else if (isActuallyInsideCar) {
+
                     nextPos.x = Math.max(-39.2 + playerRadius * 0.4, Math.min(-30.8 - playerRadius * 0.4, nextPos.x));
+
                     nextPos.z = Math.max(-49.2 + playerRadius * 0.4, nextPos.z);
 
+
+
                     if (nextPos.z >= -40.8) {
+
                         if (!liftDoorOpen || !inDoorwayX) {
+
                             nextPos.z = -40.8;
+
                         }
+
                     }
+
                 } else {
+
                     let nearLiftBox = (nextPos.x > -41.2 && nextPos.x < -28.8 && nextPos.z > -51.2 && nextPos.z < -38.8);
+
                     if (nearLiftBox) {
+
                         let enteringDoorway = (canEnterShaft && inDoorwayX && nextPos.z <= -39.0);
+
                         if (!enteringDoorway && !insideShaftFootprint) {
+
                             resolveCircleBoxCollision(nextPos, playerRadius, { minX: -40.5, maxX: -29.5, minZ: -50.5, maxZ: -39.5 });
+
                         }
+
                     }
+
                 }
+
+
 
                 knight.group.position.copy(nextPos);
 
+
+
                 const zone = calculateSector();
+
                 knight.activeZone = zone;
+
+
 
                 const isHeavyStepAttack = knight.isAttacking && (knight.attackType.includes('shove') || knight.attackType.includes('slash') || knight.attackType.includes('cleave'));
 
+
+
                 if (isHeavyStepAttack) {
+
                     const arc = Math.sin(Math.min(1.0, knight.attackProgress) * Math.PI);
+
                     const isRightAttack = knight.attackType.includes('sword');
 
+
+
                     if (isRightAttack) {
+
                         knight.rightLeg.rotation.x = arc * 1.1;
+
                         knight.leftLeg.rotation.x = -arc * 0.7;
+
                         knight.upperRig.rotation.y = -arc * 0.25;
+
                     } else {
+
                         knight.leftLeg.rotation.x = arc * 1.1;
+
                         knight.rightLeg.rotation.x = -arc * 0.7;
+
                         knight.upperRig.rotation.y = arc * 0.25;
+
                     }
 
+
+
                     knight.torso.position.y = 1.5 - arc * 0.3;
+
                     knight.upperRig.rotation.x = -arc * 0.2;
+
                 } else if (Math.abs(knight.speed) > 0.02) {
+
                     knight.ticker += isActuallyInsideCar ? 0.11 : 0.18;
+
                     const wave = Math.sin(knight.ticker);
 
+
+
                     knight.leftLeg.rotation.x = wave * 0.65;
+
                     knight.rightLeg.rotation.x = -wave * 0.65;
+
                     knight.torso.position.y = 1.5 + Math.abs(THREE.MathUtils.mapLinear(wave, -1, 1, 0, 0.22));
+
                     knight.upperRig.rotation.x = wave * 0.04;
+
                     knight.upperRig.rotation.y = -wave * 0.03;
+
                 } else {
+
                     knight.leftLeg.rotation.x *= 0.8;
+
                     knight.rightLeg.rotation.x *= 0.8;
+
                     knight.upperRig.rotation.x *= 0.8;
+
                     knight.upperRig.rotation.y *= 0.8;
+
                     knight.torso.position.y = 1.5;
+
                 }
+
+
 
                 applyDirectionalRigging(zone, delta);
 
+
+
                 if (isActuallyInsideCar) {
+
                     const cctvCamX = -31.4;
+
                     const cctvCamY = elevatorGroup.position.y + 4.9;
+
                     const cctvCamZ = -48.4;
 
+
+
                     camera.position.x += (cctvCamX - camera.position.x) * 0.2;
+
                     camera.position.y += (cctvCamY - camera.position.y) * 0.2;
+
                     camera.position.z += (cctvCamZ - camera.position.z) * 0.2;
 
+
+
                     const targetLookX = -37.2;
+
                     const targetLookY = elevatorGroup.position.y + 2.0;
+
                     const targetLookZ = -42.8;
+
                     camera.lookAt(targetLookX, targetLookY, targetLookZ);
+
                 } else {
+
                     const isInStudio = knight.group.position.z < gateZ;
+
                     const targetDist = isInStudio ? 9.0 : 7.5;
+
                     const targetHeight = isInStudio ? 4.5 : 4.2;
+
                     const lookHeight = 2.2;
 
+
+
                     const targetCamX = knight.group.position.x + Math.sin(knight.angle) * targetDist;
+
                     const targetCamZ = knight.group.position.z + Math.cos(knight.angle) * targetDist;
+
                     const targetCamY = knight.group.position.y + targetHeight;
 
+
+
                     camera.position.x += (targetCamX - camera.position.x) * 0.16;
+
                     camera.position.y += (targetCamY - camera.position.y) * 0.16;
+
                     camera.position.z += (targetCamZ - camera.position.z) * 0.16;
+
                     camera.lookAt(knight.group.position.x, knight.group.position.y + lookHeight, knight.group.position.z);
+
                 }
+
             }
+
+
+
+            let baseLiftY = 0;
+
+            let topLiftY = 17.0;
+
+            let currentLiftY = baseLiftY + (elevatorYProgress * (topLiftY - baseLiftY));
+
+            const insideLiftFootprint = (knight.group.position.x > -40.5 && knight.group.position.x < -29.5 && knight.group.position.z > -50.5 && knight.group.position.z < -39.5);
+
+            const isActuallyInsideCar = insideLiftFootprint && Math.abs(knight.group.position.y - currentLiftY) < 1.8;
+
+
 
             if (elevatorState === "OPENING") {
+
                 doorAnimProgress += delta * 1.5;
+
                 if (doorAnimProgress >= 1.0) {
+
                     doorAnimProgress = 1.0;
+
                     elevatorState = "OPEN";
+
                 }
+
             } else if (elevatorState === "CLOSING") {
+
                 doorAnimProgress -= delta * 1.5;
+
                 if (doorAnimProgress <= 0.0) {
+
                     doorAnimProgress = 0.0;
+
                     elevatorState = "MOVING";
+
                 }
+
             } else if (elevatorState === "MOVING") {
+
                 let targetProgress = 0.0;
+
                 if (targetFloor === "BASEMENT") targetProgress = -0.823;
+
                 else if (targetFloor === "1") targetProgress = 0.409;
+
                 else if (targetFloor === "ROOFTOP") targetProgress = 1.0;
+
                 else if (targetFloor === "GROUND FLOOR") targetProgress = 0.0;
 
+
+
                 let diff = targetProgress - elevatorYProgress;
+
                 if (Math.abs(diff) > 0.005) {
+
                     elevatorYProgress += Math.sign(diff) * delta * 0.4;
+
                 } else {
+
                     elevatorYProgress = targetProgress;
+
                     currentFloor = targetFloor;
+
                     if (isActuallyInsideCar) {
+
                         playerCurrentFloor = currentFloor;
+
                     }
+
                     playElevatorPing();
+
                     elevatorState = "OPENING";
+
                     drawElevatorPanels();
+
                 }
+
             }
+
+
 
             currentLiftY = baseLiftY + (elevatorYProgress * (topLiftY - baseLiftY));
+
             elevatorGroup.position.y = currentLiftY;
 
+
+
             let targetKnightY = 0.0;
+
             if (isActuallyInsideCar) {
+
                 targetKnightY = currentLiftY;
+
             } else if (gameWon) {
+
                 targetKnightY = 2.5;
+
             } else if (playerCurrentFloor === "BASEMENT" && undergroundGroup.visible && knight.group.position.z <= -39.5) {
+
                 if (knight.group.position.z <= landingZ) {
+
                     targetKnightY = finalLandingY;
+
                 } else {
+
                     let progressDown = (-39.5 - knight.group.position.z) / (numSteps * stepDepth);
+
                     progressDown = Math.max(0, Math.min(1.0, progressDown));
+
                     targetKnightY = basementY - (progressDown * (numSteps * stepRise));
+
                 }
+
             } else {
+
                 targetKnightY = FLOOR_HEIGHTS[playerCurrentFloor] || 0.0;
+
             }
+
             knight.group.position.y += (targetKnightY - knight.group.position.y) * 0.25;
 
+
+
             leftDoor.position.x = -1.2 - (doorAnimProgress * 1.3);
+
             leftTrim.position.x = -2.35 - (doorAnimProgress * 1.3);
+
             rightDoor.position.x = 1.2 + (doorAnimProgress * 1.3);
+
             rightTrim.position.x = 2.35 + (doorAnimProgress * 1.3);
 
+
+
             if (partitionDoorState === "OPENING") {
+
                 partitionDoorAngle += delta * 3.0;
+
                 if (partitionDoorAngle >= Math.PI / 2) {
+
                     partitionDoorAngle = Math.PI / 2;
+
                     partitionDoorState = "OPEN";
+
                 }
+
             } else if (partitionDoorState === "CLOSING") {
+
                 partitionDoorAngle -= delta * 3.0;
+
                 if (partitionDoorAngle <= 0.0) {
+
                     partitionDoorAngle = 0.0;
+
                     partitionDoorState = "CLOSED";
+
                 }
+
             }
+
             doorPivot.rotation.y = partitionDoorAngle;
 
+
+
             if (gateState === "OPENING") {
+
                 gateAngle += delta * 2.0;
+
                 if (gateAngle >= 1.75) {
+
                     gateAngle = 1.75;
+
                     gateState = "OPEN";
+
                 }
+
             } else if (gateState === "CLOSING") {
+
                 gateAngle -= delta * 2.0;
+
                 if (gateAngle <= 0.0) {
+
                     gateAngle = 0.0;
+
                     gateState = "CLOSED";
+
                 }
+
             }
+
             gateLeftPivot.rotation.y = -gateAngle;
+
             gateRightPivot.rotation.y = gateAngle;
+
+
 
             gearGroup.rotation.y += 0.5 * delta;
 
+
+
             movingParts.forEach(part => {
+
                 if(part.type === 'spin') {
+
                     part.obj.rotation.y += part.speed * delta;
+
                 } else if(part.type === 'oscillate') {
+
                     let offset = Math.sin(time * part.speed) * part.range;
+
                     part.obj.position[part.axis] = part.base + offset;
+
                 } else if(part.type === 'blink') {
+
                     let activeVal = Math.floor(time * part.speed) % 2;
+
                     part.obj.material.opacity = activeVal === 0 ? 0.3 : 1.0;
+
                     part.obj.visible = activeVal === 1;
+
                 } else if(part.type === 'gateSwing') {
+
                     part.obj.rotation.y = Math.sin(time * part.speed) * 0.6;
+
                 }
+
             });
 
+
+
             for (let w of reelWalls) {
+
                 let isSpinning = w.reelStates.some(s => s === "SPINNING");
 
+
+
                 if (isSpinning) {
+
                     for (let c = 0; c < 3; c++) {
+
                         if (w.reelStates[c] === "SPINNING") {
+
                             if (time >= w.stopTimes[c]) {
+
                                 w.reelStates[c] = "STOPPED";
+
                                 w.offsets[c] = 0;
+
                                 for (let r = 0; r < 3; r++) {
+
                                     w.symbols[r][c] = PORTAL_SYMBOLS[Math.floor(Math.random() * PORTAL_SYMBOLS.length)];
+
                                 }
+
                             }
+
                         }
+
                     }
+
+
 
                     let stillSpinning = w.reelStates.some(s => s === "SPINNING");
+
                     if (!stillSpinning && w.pendingSuccess !== null && w.pendingSuccess !== undefined) {
+
                         resolveWallSpinOutcome(w);
+
                     }
+
+
 
                     renderWallReelCanvas(w, delta);
+
                 }
+
             }
 
+
+
             let localSpinning = false;
+
             for (let i = 0; i < 4; i++) {
+
                 if (reelStates[i] === "SPINNING") {
+
                     localSpinning = true;
+
                     reelOffsets[i] = (reelOffsets[i] + 580 * delta) % 1020;
+
                     if (time >= reelStopTimes[i]) {
+
                         reelStates[i] = "STOPPED";
+
                         reelOffsets[i] = Math.round(reelOffsets[i] / 170) * 170;
-                        const rowIdx = Math.floor(reelOffsets[i] / 170);
-currentReelSymbols[i] = SYMBOLS[Math.abs(rowIdx % SYMBOLS.length)];
+
+                        currentReelSymbols[i] = SYMBOLS[Math.abs((rowIdx = Math.floor(reelOffsets[i] / 170)) % SYMBOLS.length)];
+
                     }
+
                 }
+
             }
+
             if (localSpinning && reelStates.every(s => s === "STOPPED")) {
+
                 finalWinDisplay = (currentReelSymbols.every(s => s === currentReelSymbols[0])) ? "JACKPOT! 🎉" : "TRY AGAIN";
+
                 winDisplayTimer = time + 2.0;
+
             }
+
+
 
             let ambientReelScroll = (time * 350) % 512;
 
+
+
             if (cCtx && playerCurrentFloor === "GROUND FLOOR") {
+
                 cCtx.clearRect(0, 0, 256, 256);
+
                 cCtx.fillStyle = "#1e1333"; cCtx.fillRect(0, 0, 256, 256);
+
                 cCtx.strokeStyle = "rgba(0, 240, 255, 0.5)"; cCtx.lineWidth = 4;
+
                 cCtx.strokeRect(4, 4, 248, 248);
+
                 cCtx.beginPath(); cCtx.moveTo(128, 0); cCtx.lineTo(128, 256); cCtx.stroke();
+
                 cCtx.font = "48px sans-serif"; cCtx.textAlign = "center"; cCtx.textBaseline = "middle";
+
                 for(let row = -1; row < 3; row++) {
+
                     let yPos = row * 90 + (ambientReelScroll % 90);
+
                     cCtx.fillText("🍒", 64, yPos);
+
                     cCtx.fillText("🎰", 192, (yPos + 45) % 256);
+
                 }
+
                 cabinetTexture.needsUpdate = true;
+
             }
+
+
 
             if (sCtx && playerCurrentFloor === "GROUND FLOOR") {
+
                 sCtx.clearRect(0, 0, 1024, 340);
+
                 sCtx.font = "76px sans-serif"; sCtx.textAlign = "center"; sCtx.textBaseline = "middle";
+
                 for (let col = 0; col < 4; col++) {
+
                     let colX = col * 256 + 128;
+
                     for (let rowIdx = 0; rowIdx < 3; rowIdx++) {
+
                         let symbolY = rowIdx * 170 + 85 + (reelOffsets[col] % 170);
+
                         let symSymbol = SYMBOLS[Math.abs((rowIdx + Math.floor(reelOffsets[col] / 170)) % SYMBOLS.length)];
+
                         sCtx.save(); sCtx.translate(colX, symbolY); sCtx.scale(-1, 1); sCtx.fillText(symSymbol, 0, 0); sCtx.restore();
+
                     }
+
                 }
+
                 if (finalWinDisplay !== "" && time < winDisplayTimer) {
+
                     sCtx.save(); sCtx.font = "bold 54px monospace"; sCtx.fillStyle = "#ff0055"; sCtx.textAlign = "center";
+
                     sCtx.translate(512, 65); sCtx.scale(-1, 1); sCtx.fillText(finalWinDisplay, 0, 0); sCtx.restore();
+
                 }
+
                 sCtx.strokeStyle = 'rgba(0, 240, 255, 0.4)'; sCtx.lineWidth = 6;
+
                 for (let x = 256; x < 1024; x += 256) { sCtx.beginPath(); sCtx.moveTo(x, 0); sCtx.lineTo(x, 340); sCtx.stroke(); }
+
                 for (let y = 170; y < 340; y += 170) { sCtx.beginPath(); sCtx.moveTo(0, y); sCtx.lineTo(1024, y); sCtx.stroke(); }
+
                 sCtx.strokeStyle = 'rgba(0, 240, 255, 0.1)'; sCtx.lineWidth = 2;
+
                 for (let y = 0; y <= 340; y += 8) { sCtx.beginPath(); sCtx.moveTo(0, y); sCtx.lineTo(1024, y); sCtx.stroke(); }
+
                 screenTexture.needsUpdate = true;
+
             }
+
+
 
             if (bCtx && playerCurrentFloor === "BASEMENT" && (time - lastPanelUpdate > 0.066)) {
+
                 lastPanelUpdate = time;
+
                 bCtx.clearRect(0, 0, 1024, 512);
+
                 bCtx.fillStyle = "rgba(4, 2, 12, 0.9)";
+
                 bCtx.fillRect(0, 0, 1024, 512);
+
                 bCtx.strokeStyle = "#00f0ff"; bCtx.lineWidth = 4;
+
                 bCtx.strokeRect(10, 10, 1004, 492);
 
+
+
                 bCtx.fillStyle = "#ff0055"; bCtx.font = "bold 32px monospace";
+
                 bCtx.textAlign = "left";
+
                 bCtx.fillText("SYSTEM FEED: BASEMENT REGISTRATION MATRIX", 50, 60);
 
+
+
                 bCtx.font = "24px monospace";
+
                 FeedSystemData.forEach((item, index) => {
+
                     let itemY = 130 + (index * 50);
+
                     bCtx.fillStyle = "#00f0ff";
+
                     let bStr = `[${item.id}]`;
+
                     bCtx.fillText(bStr, 50, itemY);
+
                     bCtx.fillStyle = "#ffffff";
+
                     bCtx.fillText(item.label, 140, itemY);
+
                     let pulseState = (Math.sin(time * 10 + index) > 0);
+
                     bCtx.fillStyle = item.status === "PROCESSING" && pulseState ? "#ff0055" : "#39ff14";
+
                     bCtx.textAlign = "right";
+
                     bCtx.fillText(item.status, 970, itemY);
+
                     bCtx.textAlign = "left";
+
                 });
+
                 basementPanelTex.needsUpdate = true;
+
             }
 
+
+
             renderer.render(scene, camera);
+
         }
 
+
+
         window.addEventListener('resize', () => {
+
             camera.aspect = window.innerWidth / window.innerHeight;
+
             camera.updateProjectionMatrix();
+
             renderer.setSize(window.innerWidth, window.innerHeight);
+
         });
 
+
+
         renderer.render(scene, camera);
-        </script>
+
+    </script>
 
 </body>
 
